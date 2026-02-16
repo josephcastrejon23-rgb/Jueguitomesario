@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Zarelly Love Catcher ❤️</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@300;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { --p: #ff0054; --s: #ffbd00; --bg: #0f0005; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: 'Quicksand', sans-serif; color: white; }
+        canvas { position: fixed; top: 0; left: 0; z-index: 1; }
+        
+        #hud {
+            position: fixed; top: 0; width: 100%; padding: 20px;
+            display: flex; flex-direction: column; align-items: center; z-index: 10; pointer-events: none;
+        }
+        .progress-box { width: 80%; max-width: 400px; height: 12px; background: rgba(255,255,255,0.1); border-radius: 10px; border: 1px solid rgba(255,255,255,0.2); overflow: hidden; }
+        #bar { width: 0%; height: 100%; background: linear-gradient(90deg, var(--p), var(--s)); box-shadow: 0 0 15px var(--p); transition: 0.2s; }
+        
+        .game-obj { position: absolute; font-size: 45px; cursor: pointer; z-index: 5; user-select: none; transition: transform 0.1s; filter: drop-shadow(0 0 10px rgba(255,0,84,0.5)); }
+        .game-obj:active { transform: scale(1.5); }
+
+        #screens { position: fixed; inset: 0; display: flex; justify-content: center; align-items: center; z-index: 100; text-align: center; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); }
+        .card { background: rgba(255, 255, 255, 0.1); padding: 40px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.2); max-width: 400px; }
+        .btn { background: var(--p); color: white; border: none; padding: 15px 40px; border-radius: 50px; font-size: 1.2rem; font-weight: bold; cursor: pointer; margin-top: 20px; box-shadow: 0 0 20px var(--p); }
+        
+        #msg-final { display: none; }
+        .typewriter { font-family: 'Dancing Script', cursive; font-size: 1.8rem; line-height: 1.4; color: #ffccd5; }
+    </style>
+</head>
+<body>
+
+<div id="hud">
+    <h2 style="margin:0; font-family:'Dancing Script'; color:var(--p); font-size:2.5rem;">Zarelly Quest</h2>
+    <div class="progress-box"><div id="bar"></div></div>
+    <p id="score-txt">Nivel de Amor: 0%</p>
+</div>
+
+<div id="screens">
+    <div class="card" id="start-card">
+        <h1 style="font-family:'Dancing Script'; font-size: 3rem; color: var(--p);">¿Lista, mi reina?</h1>
+        <p>Atrapa los corazones y rayos de sol. <br> Evita las nubes grises que intentan robarnos la paz.</p>
+        <button class="btn" onclick="start()">¡DALE, JOSÉ!</button>
+    </div>
+
+    <div class="card" id="msg-final">
+        <div class="typewriter" id="typing"></div>
+        <button class="btn" onclick="location.reload()" style="margin-top:30px">Jugar de nuevo ❤️</button>
+    </div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let score = 0;
+    const goal = 100;
+    let active = false;
+    const particles = [];
+
+    function init() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', init);
+    init();
+
+    class Particle {
+        constructor() {
+            this.x = Math.random() * canvas.width;
+            this.y = Math.random() * canvas.height;
+            this.size = Math.random() * 2;
+            this.speed = Math.random() * 0.5;
+        }
+        draw() {
+            ctx.fillStyle = "rgba(255, 189, 0, 0.3)";
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+            ctx.fill();
+            this.y -= this.speed;
+            if(this.y < 0) this.y = canvas.height;
+        }
+    }
+    for(let i=0; i<100; i++) particles.push(new Particle());
+
+    function loop() {
+        ctx.clearRect(0,0,canvas.width, canvas.height);
+        particles.forEach(p => p.draw());
+        requestAnimationFrame(loop);
+    }
+    loop();
+
+    function start() {
+        document.getElementById('start-card').style.display = 'none';
+        document.getElementById('screens').style.background = 'transparent';
+        document.getElementById('screens').style.pointerEvents = 'none';
+        active = true;
+        spawn();
+    }
+
+    function spawn() {
+        if(!active) return;
+        const types = [
+            {img: '❤️', val: 5, class: 'heart'},
+            {img: '💖', val: 10, class: 'heart'},
+            {img: '☁️', val: -15, class: 'cloud'},
+            {img: '⚡', val: 20, class: 'bolt'}
+        ];
+        const type = types[Math.floor(Math.random() * (score > 50 ? 4 : 3))];
+        
+        const el = document.createElement('div');
+        el.className = 'game-obj';
+        el.innerHTML = type.img;
+        el.style.left = Math.random() * (window.innerWidth - 60) + 'px';
+        el.style.top = '-100px';
+        document.body.appendChild(el);
+
+        const anim = el.animate([
+            { top: '-100px', transform: `rotate(0deg)` },
+            { top: window.innerHeight + 100 + 'px', transform: `rotate(${Math.random()*360}deg)` }
+        ], { duration: Math.random() * 2000 + 2500, easing: 'linear' });
+
+        el.onclick = () => {
+            score += type.val;
+            if(score < 0) score = 0;
+            updateUI();
+            
+            // Efecto visual al tocar
+            confetti({ origin: { x: el.offsetLeft/window.innerWidth, y: el.offsetTop/window.innerHeight }, particleCount: 10, gravity: 2, ticks: 40, colors: [type.val > 0 ? '#ff0054' : '#666'] });
+            
+            el.remove();
+            if(score >= goal) win();
+        };
+
+        anim.onfinish = () => el.remove();
+        setTimeout(spawn, Math.max(400, 1000 - (score * 5)));
+    }
+
+    function updateUI() {
+        const p = Math.min(score, 100);
+        document.getElementById('bar').style.width = p + '%';
+        document.getElementById('score-txt').innerText = `Nivel de Amor: ${p}%`;
+    }
+
+    function win() {
+        active = false;
+        document.getElementById('screens').style.display = 'flex';
+        document.getElementById('screens').style.background = 'rgba(15, 0, 5, 0.95)';
+        document.getElementById('screens').style.pointerEvents = 'all';
+        document.getElementById('msg-final').style.display = 'block';
+        
+        confetti({ particleCount: 500, spread: 150, origin: { y: 0.6 } });
+        typeWriter();
+    }
+
+    const text = "¡Nivel Máximo Alcanzado! \n\nZarelly, has atrapado cada uno de mis pensamientos. Eres la ganadora absoluta de mi corazón y de mi vida. \n\nGracias por ser mi aventura favorita cada día. \n\nTe amo con toda mi alma.";
+    let i = 0;
+    function typeWriter() {
+        if (i < text.length) {
+            document.getElementById("typing").innerHTML += text.charAt(i) === '\n' ? '<br>' : text.charAt(i);
+            i++;
+            setTimeout(typeWriter, 50);
+        }
+    }
+</script>
+</body>
+</html>
